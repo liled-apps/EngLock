@@ -1,0 +1,350 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>EngLock: English Focus Mode</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para interfaz móvil limpia -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Desactivar selección de texto y comportamientos de arrastre en móvil */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Animación de alerta */
+        @keyframes pulse-red {
+            0%, 100% { background-color: rgba(239, 68, 68, 0.1); }
+            50% { background-color: rgba(239, 68, 68, 0.3); }
+        }
+        .pulse-alert {
+            animation: pulse-red 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-hidden">
+
+    <!-- CABECERA PRINCIPAL (Oculta durante modo bloqueo extremo) -->
+    <header id="main-header" class="bg-slate-900/80 backdrop-blur border-b border-slate-800 px-4 py-4 sticky top-0 z-30 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center shadow-lg shadow-red-900/40">
+                <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight text-white">Eng<span class="text-red-500">Lock</span></h1>
+                <p class="text-xs text-slate-400">Estudio Obligatorio v1.0</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1 bg-slate-800 px-2.5 py-1 rounded-full border border-slate-700">
+                <i data-lucide="flame" class="w-4 h-4 text-orange-500 fill-orange-500"></i>
+                <span id="streak-counter" class="text-sm font-bold text-orange-400">0 días</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- NOTIFICACIÓN DE ALERTA DENTRO DE LA APP -->
+    <div id="alarm-banner" class="hidden bg-red-900/95 border-b border-red-500 p-3 flex items-center justify-between text-white z-40 pulse-alert">
+        <div class="flex items-center gap-3">
+            <i data-lucide="bell-ring" class="w-5 h-5 text-red-400 animate-bounce"></i>
+            <div>
+                <p class="text-xs uppercase font-extrabold tracking-wider text-red-300">¡Alarma de Estudio Activa!</p>
+                <p class="text-sm font-semibold">Es hora de realizar tu entrenamiento obligatorio.</p>
+            </div>
+        </div>
+        <button onclick="dismissNotification()" class="bg-red-800 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold">
+            Ignorar
+        </button>
+    </div>
+
+    <!-- CONTENIDO DE LA APP -->
+    <main class="flex-1 overflow-y-auto px-4 py-6 pb-24 no-scrollbar">
+
+        <!-- DASHBOARD PRINCIPAL -->
+        <section id="section-dashboard" class="space-y-6">
+            
+            <!-- TARJETA DE ACCIÓN DE ENFOQUE EXTREMO -->
+            <div class="bg-gradient-to-br from-red-950/60 to-slate-900 border-2 border-red-600/50 rounded-2xl p-5 shadow-2xl shadow-red-950/20 relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-red-600/10 rounded-full blur-2xl"></div>
+                <div class="flex items-start gap-3">
+                    <div class="p-2 bg-red-500/10 rounded-xl border border-red-500/30 text-red-500">
+                        <i data-lucide="lock" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-red-500">MODO BLOQUEO</span>
+                        <h2 class="text-xl font-extrabold text-white mt-0.5">Entrenamiento de Hoy</h2>
+                        <p class="text-sm text-slate-300 mt-1">
+                            El bloqueo impedirá salir de la aplicación o usar otras secciones hasta que obtengas un 100% de aciertos en la evaluación.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-slate-950/80 rounded-xl p-4 border border-slate-800 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400">Lección del día:</p>
+                        <p id="today-topic-title" class="text-sm font-bold text-white mt-0.5">Cargando tema...</p>
+                    </div>
+                    <div class="bg-red-950/80 border border-red-800 text-red-400 px-2 py-1 rounded-md text-xs font-mono font-bold">
+                        DIFICULTAD: ALTA
+                    </div>
+                </div>
+
+                <button onclick="startLockdownMode()" class="w-full mt-5 bg-red-600 hover:bg-red-500 active:scale-95 transition text-white font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-red-600/30">
+                    <i data-lucide="zap" class="w-5 h-5 fill-current"></i>
+                    ACTIVAR MODO LOCKDOWN
+                </button>
+            </div>
+
+            <!-- PLANIFICACIÓN DE LA SEMANA -->
+            <div>
+                <h3 class="text-md font-bold text-slate-300 mb-3 flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                    Plan Semanal Obligatorio
+                </h3>
+                <div class="space-y-2.5" id="weekly-plan-container">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PESTAÑA DE ALERTAS & NOTIFICACIONES -->
+        <section id="section-alerts" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
+                        <i data-lucide="bell" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Alertas de Aprendizaje</h2>
+                        <p class="text-xs text-slate-400">Programa tu hora de mayor disponibilidad mental</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-bold text-slate-200">Recordatorio Diario</p>
+                            <p class="text-xs text-slate-400">Lanzará alarmas acústicas constantes</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="alarm-toggle" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t border-slate-800 pt-4">
+                        <span class="text-sm text-slate-300">Hora programada:</span>
+                        <input type="time" id="alarm-time" value="09:00" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-bold text-sm focus:outline-none focus:border-red-500">
+                    </div>
+                </div>
+
+                <button onclick="testNotification()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="play" class="w-4 h-4"></i>
+                    Probar Alarma de Emergencia
+                </button>
+            </div>
+        </section>
+
+        <!-- PESTAÑA DE PROGRESO -->
+        <section id="section-progress" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Tus Estadísticas</h2>
+                        <p class="text-xs text-slate-400">Tu avance histórico de estudio forzado</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center">
+                        <p class="text-xs text-slate-400">Racha Actual</p>
+                        <p id="stats-streak" class="text-3xl font-extrabold text-orange-400 mt-1">0 días</p>
+                    </div>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center">
+                        <p class="text-xs text-slate-400">Evaluaciones</p>
+                        <p id="stats-lessons" class="text-3xl font-extrabold text-indigo-400 mt-1">0/7</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Porcentaje de Completado</span>
+                        <span id="progress-percentage" class="text-xs font-bold text-emerald-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                        <div id="progress-bar-inner" class="bg-emerald-500 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <button onclick="resetStats()" class="w-full bg-red-950/20 hover:bg-red-950/40 border border-red-900 text-red-400 py-3 rounded-xl text-xs font-bold">
+                    Reiniciar Progreso de la Semana
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PANTALLA EXTREMA DE MODO BLOQUEO / LOCKDOWN OVERLAY -->
+    <div id="lockdown-overlay" class="hidden fixed inset-0 bg-slate-950 z-50 flex flex-col overflow-hidden">
+        
+        <!-- Alerta de seguridad arriba -->
+        <div class="bg-red-900/40 border-b border-red-700/80 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i data-lucide="lock" class="w-4 h-4 text-red-500 animate-pulse"></i>
+                <span class="text-xs font-extrabold text-red-400 uppercase tracking-widest">SISTEMA BLOQUEADO HASTA COMPLETAR</span>
+            </div>
+            <span id="lockdown-timer" class="text-xs font-mono bg-red-950 px-2.5 py-1 rounded border border-red-800 text-red-400 font-bold">00:00</span>
+        </div>
+
+        <div class="flex-1 flex flex-col overflow-y-auto px-4 py-6 no-scrollbar space-y-6">
+            
+            <!-- Bloque de Contenido de Estudio -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-2 text-red-400">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <h3 class="text-sm font-bold uppercase tracking-wider">Lección Teórica Obligatoria</h3>
+                </div>
+                
+                <h2 id="lockdown-title" class="text-xl font-extrabold text-white">...</h2>
+                <div id="lockdown-theory" class="text-sm text-slate-300 space-y-3 leading-relaxed border-t border-slate-800 pt-4">
+                    <!-- Contenido teórico dinámico -->
+                </div>
+            </div>
+
+            <!-- Bloque del Cuestionario de Salida -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+                <div class="flex items-center gap-2 text-yellow-500">
+                    <i data-lucide="file-question" class="w-5 h-5"></i>
+                    <h3 class="text-sm font-bold uppercase tracking-wider">Evaluación de Desbloqueo</h3>
+                </div>
+                
+                <div class="space-y-4">
+                    <p id="quiz-question" class="text-base font-bold text-white">...</p>
+                    
+                    <div id="quiz-options-container" class="space-y-2.5">
+                        <!-- Botones de opciones dinámicos -->
+                    </div>
+                </div>
+
+                <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm font-semibold">
+                    <!-- Retroalimentación dinámica -->
+                </div>
+            </div>
+
+            <div class="text-center text-xs text-slate-500 flex items-center justify-center gap-1.5 py-4">
+                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                Debes contestar correctamente para desbloquear la aplicación.
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ DE NAVEGACIÓN INFERIOR (Oculto en modo bloqueo) -->
+    <nav id="bottom-nav" class="bg-slate-900/90 backdrop-blur border-t border-slate-800 fixed bottom-0 left-0 right-0 z-30 flex justify-around py-3">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 text-red-500">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold">Aprender</span>
+        </button>
+        <button onclick="switchTab('alerts')" id="nav-alerts" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-300">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold">Alertas</span>
+        </button>
+        <button onclick="switchTab('progress')" id="nav-progress" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-300">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold">Rendimiento</span>
+        </button>
+    </nav>
+
+    <script>
+        // CONFIGURACIÓN DE DATOS SEMANALES
+        const weeklyLessons = [
+            {
+                day: "Lunes",
+                topic: "Present Perfect vs Past Simple",
+                theory: `<p>Usa el <strong>Past Simple</strong> cuando la acción tiene un momento cerrado en el pasado (ej. <em>yesterday, last year</em>).</p>
+                         <p>Usa el <strong>Present Perfect</strong> cuando el periodo de tiempo sigue abierto (ej. <em>this week, so far</em>) o es una experiencia de vida.</p>
+                         <p class="mt-2 text-xs text-slate-400">Incorrecto: I have gone to Paris last year.<br>Correcto: I went to Paris last year.</p>`,
+                question: "Completa la frase con la opción correcta: 'I _______ to London last year, but I _______ there since then.'",
+                options: [
+                    "went / haven't been",
+                    "have gone / didn't go",
+                    "went / didn't go",
+                    "have been / wasn't"
+                ],
+                correctIndex: 0,
+                feedback: "¡Excelente! 'last year' requiere pasado simple ('went') y 'since then' requiere presente perfecto ('haven't been')."
+            },
+            {
+                day: "Martes",
+                topic: "The Power of Phrasal Verbs",
+                theory: `<p>Los <strong>phrasal verbs</strong> combinan verbos ordinarios con preposiciones que cambian radicalmente su definición original.</p>
+                         <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Run out of:</strong> Quedarse sin suministro de algo (ej. café, gasolina, paciencia).</li>
+                            <li><strong>Look forward to:</strong> Estar sumamente entusiasmado por algo futuro. (¡Cuidado! Requiere verbo terminado en -ing).</li>
+                         </ul>`,
+                question: "Choose the correct ending: 'We are running out _______ coffee. We need to buy more.'",
+                options: [
+                    "of",
+                    "from",
+                    "off",
+                    "with"
+                ],
+                correctIndex: 0,
+                feedback: "¡Muy bien! 'Run out of' es la estructura fija para denotar que un recurso se ha agotado."
+            },
+            {
+                day: "Miércoles",
+                topic: "Business English & Collocations",
+                theory: `<p>En entornos laborales, el uso de ciertas combinaciones de palabras ('collocations') te dará solidez profesional.</p>
+                         <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Make a decision:</strong> Tomar una decisión (¡Nunca uses 'take'!).</li>
+                            <li><strong>Give a presentation:</strong> Dar una presentación.</li>
+                         </ul>`,
+                question: "In professional meetings, we say: 'We need to _______ a tough decision by the end of the day.'",
+                options: [
+                    "make",
+                    "do",
+                    "take",
+                    "perform"
+                ],
+                correctIndex: 0,
+                feedback: "¡Perfecto! En inglés de negocios, siempre se utiliza 'MAKE a decision' para el acto de decidir."
+            },
+            {
+                day: "Jueves",
+                topic: "Idioms for Natural Conversation",
+                theory: `<p>Los hablantes nativos utilizan constantemente <strong>Idioms</strong> (modismos). No se traducen de forma literal.</p>
+                         <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Bite the bullet:</strong> Enfrentar una situación dolorosa o inevitable con valor.</li>
+                            <li><strong>Spill the beans:</strong> Revelar un secreto de forma accidental.</li>
+                         </ul>`,
+                question: "What is the meaning of: 'I had to bite the bullet and tell him the truth'?",
+                options: [
+                    "Hacer algo difícil pero necesario de forma directa.",
+                    "Hacerse daño con un objeto físico de metal.",
+                    "Esconder la verdad el mayor tiempo posible.",
+                    "Llegar tarde a un compromiso importante."
+                ],
+                correctIndex: 0,
+                feedback: "¡Exacto! 'Bite the bullet' significa resignarse a encarar algo difícil que no podemos evitar."
+            },
+            {
+                day: "Viernes",
+                topic: "Advanced Future Tenses",
+                theory: `<p>El <strong>Future Perfect</strong> se usa para acciones terminadas antes de un punto específico del futuro.</p>
+                         <p>Estructura: <strong>will have + past participle</strong>.</p>
+                         <p>Suele ir acompañado por el conector temporal '<strong>by</strong>' (para tal fecha o momento).</p>`,
+                question: "By next month, I _______ here for exactly two years.",
+                
